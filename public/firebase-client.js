@@ -1,7 +1,7 @@
 // Firebase Spark Free-Tier Client Adapter for Open Berm
 // Uses Firebase Auth + Cloud Firestore Standard Edition (no billing required).
 
-import { firebaseConfig } from './firebase-config.js?v=20261211u';
+import { firebaseConfig } from './firebase-config.js?v=20261211v';
 import {
   REGIONS,
   RIDE_TYPES,
@@ -13,7 +13,7 @@ import {
   generateNearbyTrails,
   normalizeRideRoute,
   sanitizeRideForViewer,
-} from './trail-engine.js?v=20261211u';
+} from './trail-engine.js?v=20261211v';
 
 const SDK_VERSION = '11.6.0';
 const SDK_BASE = `https://www.gstatic.com/firebasejs/${SDK_VERSION}`;

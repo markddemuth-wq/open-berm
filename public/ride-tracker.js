@@ -1,6 +1,6 @@
 // Pure browser & test compatible live GPS ride telemetry engine
 
-import { REGIONS, haversineMiles } from './trail-engine.js?v=20261211u';
+import { REGIONS, haversineMiles } from './trail-engine.js?v=20261211v';
 
 const TYPE_TITLES = {
   mtb: 'MTB',

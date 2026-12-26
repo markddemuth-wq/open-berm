@@ -2,7 +2,7 @@
   "name": "Open Berm",
   "short_name": "Open Berm",
   "description": "Share rides, track weekly riding goals, and discover open trails around you.",
-  "start_url": "/?v=20261211u",
+  "start_url": "/?v=20261211v",
   "display": "standalone",
   "background_color": "#f4f6f2",
   "theme_color": "#0f766e",

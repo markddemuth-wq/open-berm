@@ -9,11 +9,11 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Open Berm" />
-  <link rel="manifest" href="/manifest.json?v=20261211u" />
+  <link rel="manifest" href="/manifest.json?v=20261211v" />
   <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
   <link rel="icon" href="/icon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png" />
-  <link rel="stylesheet" href="/styles.css?v=20261211u" />
+  <link rel="stylesheet" href="/styles.css?v=20261211v" />
 </head>
 <body>
   <div id="app">
@@ -73,6 +73,7 @@
                   <button class="btn-primary full-width" id="openAuthBtn" type="button">Sign In / Register</button>
                   <button class="btn-secondary full-width" id="openNewRiderBtn" type="button">Edit Profile Name</button>
                   <button class="btn-secondary full-width" id="forceRefreshAppBtn" type="button">Refresh / Check Updates</button>
+                  <a class="btn-accent full-width android-apk-only hidden" id="accountDownloadApkBtn" href="https://github.com/markddemuth-wq/open-berm/releases/latest/download/open-berm.apk" target="_blank" rel="noopener">Download Android App (Screen-Off GPS)</a>
                 </div>
               </div>
             </div>
@@ -411,6 +412,7 @@
             <button class="btn-accent" id="trackerSendLockNowBtn" type="button">Send to Lock Screen Now</button>
             <button class="btn-secondary" id="trackerLockNotifBtn" type="button" aria-pressed="false">Lock Screen Banner: Off</button>
             <button class="btn-primary" id="openLockScreenHudBtn" type="button">Open Lock Screen View</button>
+            <a class="btn-secondary android-apk-only hidden" id="trackerDownloadApkBtn" href="https://github.com/markddemuth-wq/open-berm/releases/latest/download/open-berm.apk" target="_blank" rel="noopener">Download Android App (Screen-Off GPS)</a>
             <span class="muted-sm" id="trackerGpsStatus">Tap Start Ride to lock onto your GPS signal.</span>
           </div>
           <div class="muted-sm" id="trackerLockHint">Tap Start Ride or Send to Lock Screen Now and tap Allow so your live miles, air time, top/avg speed, and aggressiveness appear on your lock screen. On iPhone Safari, use Share → Add to Home Screen for Lock Screen alerts, or tap Open Lock Screen View right now to keep live stats visible and prevent iPhone/Android browsers from pausing GPS while riding.</div>
@@ -500,6 +502,7 @@
             <h3>100% Free Trail Tools &amp; Phone App</h3>
             <p>Everything on Open Berm is free — GPX route downloads, offline trail saving, weather &amp; dirt forecasts, climb grade splits, weekly riding goals, and air-time tracking. On iPhone Safari tap <strong>Share → Add to Home Screen</strong> (or Chrome Menu → Install App on Android) to run Open Berm full-screen like a native app.</p>
             <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+              <a class="btn-accent android-apk-only hidden" id="helpDownloadApkBtn" href="https://github.com/markddemuth-wq/open-berm/releases/latest/download/open-berm.apk" target="_blank" rel="noopener">Download Android App (Screen-Off GPS)</a>
               <a class="muted-sm" href="/privacy.html">Privacy Policy</a>
               <a class="muted-sm" href="/terms.html">Terms</a>
               <a class="muted-sm" href="/support.html">Support</a>
@@ -949,6 +952,6 @@
     </div>
   </div>
 
-  <script type="module" src="/app.js?v=20261211u"></script>
+  <script type="module" src="/app.js?v=20261211v"></script>
 </body>
 </html>

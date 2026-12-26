@@ -10,6 +10,8 @@ jobs:
   build-apk:
     name: Build Open Berm APK
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -48,3 +50,16 @@ jobs:
           path: open-berm.apk
           if-no-files-found: error
           retention-days: 30
+
+      - name: Publish GitHub Release (Direct APK Download)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          RELEASE_TITLE="Open Berm Android App (Latest)"
+          RELEASE_NOTES="Latest Open Berm Android app with screen-off pocket GPS, calibrated jump air-time sensor, and Lock-Screen Ride Stats Table. Tap open-berm.apk on your Android phone to install."
+          if gh release view latest >/dev/null 2>&1; then
+            gh release upload latest open-berm.apk --clobber
+            gh release edit latest --title "$RELEASE_TITLE" --notes "$RELEASE_NOTES" --latest
+          else
+            gh release create latest open-berm.apk --title "$RELEASE_TITLE" --notes "$RELEASE_NOTES" --latest
+          fi

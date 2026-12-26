@@ -1,12 +1,12 @@
-import { getSeedArtworkDataUri } from './seed-art.js?v=20261211u';
-import { TopoMap, renderRideMapCover } from './map.js?v=20261211u';
-import { getApiBase } from './config.js?v=20261211u';
+import { getSeedArtworkDataUri } from './seed-art.js?v=20261211v';
+import { TopoMap, renderRideMapCover } from './map.js?v=20261211v';
+import { getApiBase } from './config.js?v=20261211v';
 import {
   isFirebaseEnabled,
   firebaseApi,
   firebaseUploadMedia,
   firebaseDownloadGpx,
-} from './firebase-client.js?v=20261211u';
+} from './firebase-client.js?v=20261211v';
 import {
   createTrackerSession,
   appendGpsPoint,
@@ -25,9 +25,9 @@ import {
   buildRidePrefillFromSession,
   createTrackedRideRecord,
   sortTrackedRidesNewestFirst,
-} from './ride-tracker.js?v=20261211u';
+} from './ride-tracker.js?v=20261211v';
 
-const APP_VERSION = '20261211u';
+const APP_VERSION = '20261211v';
 
 function apiUrl(path) {
   if (!path) return path;
@@ -3749,6 +3749,14 @@ function renderTrackerView({ fitBounds = false } = {}) {
   });
 }
 
+function updateAndroidApkButtons() {
+  const isNative = Boolean(window.Capacitor?.isNativePlatform?.() || getNativeRideTracker());
+  const showApk = !isNative && !isIosDevice();
+  document.querySelectorAll('.android-apk-only').forEach((el) => {
+    el.classList.toggle('hidden', !showApk);
+  });
+}
+
 function initTrackerBindings() {
   document.getElementById('trackerRideTypeSelect')?.addEventListener('change', (e) => {
     trackerSession.rideType = e.target.value;
@@ -3890,6 +3898,7 @@ function initTrackerBindings() {
   renderSavedTrackedRidesList();
   updateTrackerHeaderBadge();
   updateLockNotifButtons();
+  updateAndroidApkButtons();
   bindNativeTrackerListeners();
   if (getNativeRideTracker() && trackerSession.mode === 'gps') {
     drainNativeBufferedData();
