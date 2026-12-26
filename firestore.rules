@@ -1,0 +1,450 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // This security rules file assumes the following Cloud Firestore structures
+    // matching public/firebase-client.js for Open Berm:
+    //
+    // 1. Collection: users/{uid}
+    //    Document ID: Firebase Auth UID (uid)
+    //    Public-to-authenticated profile fields (NO PII / NO email / NO blockedUsers):
+    //      - id: string (required, immutable, == uid, 1..128 chars)
+    //      - name: string (required, 1..60 chars)
+    //      - handle: string (required, 1..30 chars)
+    //      - bio: string (required, 0..200 chars)
+    //      - homeRegion: string (required, 1..40 chars)
+    //      - favoriteTypes: list (required, 1..4 items from ['mtb', 'gravel', 'ebike', 'offroad'])
+    //      - avatarColor: string (required, 1..20 chars)
+    //      - initials: string (required, 1..10 chars)
+    //      - following: list (required, max 1000 items)
+    //      - goals: map (required: weeklyMilesTarget 1..500, weeklyRidesTarget 1..21, weeklyElevationTarget 0..50000)
+    //      - createdAt: string (required, immutable, ISO date string, 1..40 chars)
+    //
+    // 2. Collection: userPrivate/{uid}
+    //    Document ID: Firebase Auth UID (uid)
+    //    Owner-only private PII and moderation lists:
+    //      - email: string (required, 0..254 chars)
+    //      - blockedUsers: list (required, max 500 items)
+    //      - reportedRideIds: list (required, max 1000 items)
+    //
+    // 3. Collection: rides/{rideId}
+    //    Document ID: rideId
+    //    Fields:
+    //      - id: string (required, immutable, == rideId, 1..128 chars)
+    //      - authorId: string (required, immutable, == creator UID, 1..128 chars)
+    //      - title: string (required, 1..120 chars)
+    //      - description: string (required, 0..1200 chars)
+    //      - rideType: string (required, in ['mtb', 'gravel', 'ebike', 'offroad'])
+    //      - difficulty: string (required, in ['Beginner', 'Intermediate', 'Advanced', 'Expert'])
+    //      - distanceMiles: number (required, > 0 && <= 500)
+    //      - elevationGainFt: number (required, >= 0 && <= 40000)
+    //      - durationMin: number (required, >= 1 && <= 2000)
+    //      - airTimeSec: number (required, >= 0 && <= 600)
+    //      - privacy: string (required, in ['public', 'hide_location', 'private'])
+    //      - elevationProfile: list (required, max 64 items)
+    //      - location: map | null (required; MUST be null when privacy == 'hide_location')
+    //      - media: list (required, max 4 media item maps)
+    //      - kudos: list (required, max 5000 UIDs; must be empty on create)
+    //      - comments: list (required, max 1000 comment maps; must be empty on create)
+    //      - createdAt: string (required, immutable, 1..40 chars)
+    //
+    // 4. Subcollection: rides/{rideId}/private/{docId}
+    //    Document ID: 'location' (or docId scoped to parent ride author)
+    //    Fields:
+    //      - authorId: string (required, immutable, == parent ride authorId, 1..128 chars)
+    //      - location: map (required, valid location object)
+    //
+    // 5. Collection: notifications/{notifId}
+    //    Document ID: notifId
+    //    Fields:
+    //      - id: string (required, 1..128 chars)
+    //      - userId: string (required, recipient UID, 1..128 chars)
+    //      - actorId: string (required, creator UID == request.auth.uid on create, 1..128 chars)
+    //      - read: bool (required)
+    //      - createdAt: string (required, 1..40 chars)
+    //      - type: string (optional, 0..40 chars)
+    //      - rideId: string (optional, 0..128 chars)
+    //      - rideTitle: string (optional, 0..120 chars)
+    //      - rideType: string (optional, in ['mtb', 'gravel', 'ebike', 'offroad'])
+    //
+    // 6. Collection: trailStatus/{trailId}
+    //    Document ID: trailId
+    //    Public trail open/closed status overrides:
+    //      - trailId: string (required, == trailId, 1..120 chars)
+    //      - status: string (required, in ['open', 'closed'])
+    //      - reason: string (required, 0..200 chars)
+    //      - updatedBy: string (required, == request.auth.uid, 1..128 chars)
+    //      - updatedAt: string (required, 1..40 chars)
+    //
+    // 7. Collection: reports/{reportId}
+    //    Document ID: reportId
+    //    Create-once abuse reports (readable only by reporter, no update/delete):
+    //      - id: string (required, == reportId, 1..128 chars)
+    //      - reporterId: string (required, == request.auth.uid, 1..128 chars)
+    //      - targetType: string (required, 1..40 chars)
+    //      - targetId: string (required, 0..128 chars)
+    //      - reason: string (required, 1..240 chars)
+    //      - createdAt: string (required, 1..40 chars)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function hasRequiredFields(data, fields) {
+      return data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    function validStringLength(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidList(val, maxSize) {
+      return val is list && val.size() <= maxSize;
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidRideType(val) {
+      return val is string && val in ['mtb', 'gravel', 'ebike', 'offroad'];
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidFavoriteTypes(types) {
+      return types is list &&
+             types.size() >= 1 &&
+             types.size() <= 4 &&
+             (types.size() < 1 || isValidRideType(types[0])) &&
+             (types.size() < 2 || isValidRideType(types[1])) &&
+             (types.size() < 3 || isValidRideType(types[2])) &&
+             (types.size() < 4 || isValidRideType(types[3]));
+    }
+
+    function isValidGoals(goals) {
+      return goals is map &&
+             hasOnlyAllowedFields(goals, ['weeklyMilesTarget', 'weeklyRidesTarget', 'weeklyElevationTarget']) &&
+             hasRequiredFields(goals, ['weeklyMilesTarget', 'weeklyRidesTarget', 'weeklyElevationTarget']) &&
+             goals.weeklyMilesTarget is number &&
+             goals.weeklyMilesTarget >= 1 &&
+             goals.weeklyMilesTarget <= 500 &&
+             goals.weeklyRidesTarget is number &&
+             goals.weeklyRidesTarget >= 1 &&
+             goals.weeklyRidesTarget <= 21 &&
+             goals.weeklyElevationTarget is number &&
+             goals.weeklyElevationTarget >= 0 &&
+             goals.weeklyElevationTarget <= 50000;
+    }
+
+    function isValidUser(data, uid) {
+      return hasOnlyAllowedFields(data, [
+               'id', 'name', 'handle', 'bio', 'homeRegion', 'favoriteTypes',
+               'avatarColor', 'initials', 'following', 'goals', 'createdAt'
+             ]) &&
+             hasRequiredFields(data, [
+               'id', 'name', 'handle', 'bio', 'homeRegion', 'favoriteTypes',
+               'avatarColor', 'initials', 'following', 'goals', 'createdAt'
+             ]) &&
+             data.id == uid &&
+             validStringLength(data.id, 1, 128) &&
+             validStringLength(data.name, 1, 60) &&
+             validStringLength(data.handle, 1, 30) &&
+             validStringLength(data.bio, 0, 200) &&
+             validStringLength(data.homeRegion, 1, 40) &&
+             isValidFavoriteTypes(data.favoriteTypes) &&
+             validStringLength(data.avatarColor, 1, 20) &&
+             validStringLength(data.initials, 1, 10) &&
+             isValidList(data.following, 1000) &&
+             isValidGoals(data.goals) &&
+             validStringLength(data.createdAt, 1, 40);
+    }
+
+    function isValidUserPrivate(data) {
+      return hasOnlyAllowedFields(data, ['email', 'blockedUsers', 'reportedRideIds']) &&
+             hasRequiredFields(data, ['email', 'blockedUsers', 'reportedRideIds']) &&
+             validStringLength(data.email, 0, 254) &&
+             isValidList(data.blockedUsers, 500) &&
+             isValidList(data.reportedRideIds, 1000);
+    }
+
+    function isValidLocation(loc) {
+      return loc is map &&
+             hasOnlyAllowedFields(loc, ['name', 'region', 'lat', 'lng', 'route']) &&
+             hasRequiredFields(loc, ['name', 'region', 'lat', 'lng', 'route']) &&
+             validStringLength(loc.name, 1, 120) &&
+             validStringLength(loc.region, 1, 40) &&
+             loc.lat is number && loc.lat >= -90 && loc.lat <= 90 &&
+             loc.lng is number && loc.lng >= -180 && loc.lng <= 180 &&
+             isValidList(loc.route, 2000);
+    }
+
+    function isValidMediaItem(m) {
+      return m is map &&
+             hasOnlyAllowedFields(m, ['id', 'kind', 'url', 'mimeType', 'caption']) &&
+             hasRequiredFields(m, ['id', 'kind', 'url', 'caption']) &&
+             validStringLength(m.id, 1, 128) &&
+             m.kind is string && m.kind in ['image', 'video'] &&
+             validStringLength(m.url, 1, 900000) &&
+             (!('mimeType' in m) || m.mimeType == null || validStringLength(m.mimeType, 1, 64)) &&
+             validStringLength(m.caption, 0, 140);
+    }
+
+    function isValidMediaList(media) {
+      return media is list &&
+             media.size() <= 4 &&
+             (media.size() < 1 || isValidMediaItem(media[0])) &&
+             (media.size() < 2 || isValidMediaItem(media[1])) &&
+             (media.size() < 3 || isValidMediaItem(media[2])) &&
+             (media.size() < 4 || isValidMediaItem(media[3]));
+    }
+
+    function isValidCommentMap(c) {
+      return c is map &&
+             hasOnlyAllowedFields(c, ['id', 'authorId', 'text', 'createdAt']) &&
+             hasRequiredFields(c, ['id', 'authorId', 'text', 'createdAt']) &&
+             validStringLength(c.id, 1, 128) &&
+             c.authorId == request.auth.uid &&
+             validStringLength(c.text, 1, 400) &&
+             validStringLength(c.createdAt, 1, 40);
+    }
+
+    function isValidRide(data, rideId) {
+      return hasOnlyAllowedFields(data, [
+               'id', 'authorId', 'title', 'description', 'rideType', 'difficulty',
+               'distanceMiles', 'elevationGainFt', 'durationMin', 'airTimeSec',
+               'privacy', 'elevationProfile', 'location', 'media', 'kudos',
+               'comments', 'createdAt'
+             ]) &&
+             hasRequiredFields(data, [
+               'id', 'authorId', 'title', 'description', 'rideType', 'difficulty',
+               'distanceMiles', 'elevationGainFt', 'durationMin', 'airTimeSec',
+               'privacy', 'elevationProfile', 'location', 'media', 'kudos',
+               'comments', 'createdAt'
+             ]) &&
+             data.id == rideId &&
+             validStringLength(data.id, 1, 128) &&
+             validStringLength(data.authorId, 1, 128) &&
+             validStringLength(data.title, 1, 120) &&
+             validStringLength(data.description, 0, 1200) &&
+             isValidRideType(data.rideType) &&
+             data.difficulty is string && data.difficulty in ['Beginner', 'Intermediate', 'Advanced', 'Expert'] &&
+             data.distanceMiles is number && data.distanceMiles > 0 && data.distanceMiles <= 500 &&
+             data.elevationGainFt is number && data.elevationGainFt >= 0 && data.elevationGainFt <= 40000 &&
+             data.durationMin is number && data.durationMin >= 1 && data.durationMin <= 2000 &&
+             data.airTimeSec is number && data.airTimeSec >= 0 && data.airTimeSec <= 600 &&
+             data.privacy is string && data.privacy in ['public', 'hide_location', 'private'] &&
+             isValidList(data.elevationProfile, 64) &&
+             (data.privacy == 'hide_location'
+               ? data.location == null
+               : (data.location == null || isValidLocation(data.location))) &&
+             isValidMediaList(data.media) &&
+             isValidList(data.kudos, 5000) &&
+             isValidList(data.comments, 1000) &&
+             validStringLength(data.createdAt, 1, 40);
+    }
+
+    function isValidKudosToggle(oldKudos, newKudos) {
+      return newKudos is list &&
+             newKudos.size() <= 5000 &&
+             (
+               (!(request.auth.uid in oldKudos) &&
+                (request.auth.uid in newKudos) &&
+                newKudos.size() == oldKudos.size() + 1 &&
+                newKudos.hasAll(oldKudos)) ||
+               ((request.auth.uid in oldKudos) &&
+                !(request.auth.uid in newKudos) &&
+                newKudos.size() + 1 == oldKudos.size() &&
+                oldKudos.hasAll(newKudos))
+             );
+    }
+
+    function isValidKudosUpdate(rideId) {
+      return isAuthenticated() &&
+             resource.data.privacy in ['public', 'hide_location'] &&
+             request.resource.data.diff(resource.data).affectedKeys().hasOnly(['kudos']) &&
+             isValidKudosToggle(resource.data.kudos, request.resource.data.kudos) &&
+             isValidRide(request.resource.data, rideId);
+    }
+
+    function isValidCommentsAppend(oldComments, newComments) {
+      return newComments is list &&
+             newComments.size() >= oldComments.size() &&
+             newComments.size() == oldComments.size() + 1 &&
+             newComments.size() <= 1000 &&
+             newComments.hasAll(oldComments) &&
+             isValidCommentMap(newComments[oldComments.size()]);
+    }
+
+    function isValidCommentsUpdate(rideId) {
+      return isAuthenticated() &&
+             resource.data.privacy in ['public', 'hide_location'] &&
+             request.resource.data.diff(resource.data).affectedKeys().hasOnly(['comments']) &&
+             isValidCommentsAppend(resource.data.comments, request.resource.data.comments) &&
+             isValidRide(request.resource.data, rideId);
+    }
+
+    function isValidPrivateRideLocation(data) {
+      return hasOnlyAllowedFields(data, ['authorId', 'location']) &&
+             hasRequiredFields(data, ['authorId', 'location']) &&
+             data.authorId == request.auth.uid &&
+             isValidLocation(data.location);
+    }
+
+    function isParentRideAuthor(rideId) {
+      return isAuthenticated() &&
+             exists(/databases/$(database)/documents/rides/$(rideId)) &&
+             get(/databases/$(database)/documents/rides/$(rideId)).data.authorId == request.auth.uid;
+    }
+
+    function isValidNotification(data) {
+      return hasOnlyAllowedFields(data, [
+               'id', 'userId', 'type', 'actorId', 'rideId',
+               'rideTitle', 'rideType', 'createdAt', 'read'
+             ]) &&
+             hasRequiredFields(data, ['id', 'userId', 'actorId', 'read', 'createdAt']) &&
+             validStringLength(data.id, 1, 128) &&
+             validStringLength(data.userId, 1, 128) &&
+             validStringLength(data.actorId, 1, 128) &&
+             data.read is bool &&
+             validStringLength(data.createdAt, 1, 40) &&
+             (!('type' in data) || validStringLength(data.type, 0, 40)) &&
+             (!('rideId' in data) || validStringLength(data.rideId, 0, 128)) &&
+             (!('rideTitle' in data) || validStringLength(data.rideTitle, 0, 120)) &&
+             (!('rideType' in data) || isValidRideType(data.rideType));
+    }
+
+    function isValidTrailStatus(data, trailId) {
+      return hasOnlyAllowedFields(data, ['trailId', 'status', 'reason', 'updatedBy', 'updatedAt']) &&
+             hasRequiredFields(data, ['trailId', 'status', 'reason', 'updatedBy', 'updatedAt']) &&
+             data.trailId == trailId &&
+             validStringLength(data.trailId, 1, 120) &&
+             data.status is string && data.status in ['open', 'closed'] &&
+             validStringLength(data.reason, 0, 200) &&
+             data.updatedBy == request.auth.uid &&
+             validStringLength(data.updatedAt, 1, 40);
+    }
+
+    function isValidReport(data, reportId) {
+      return hasOnlyAllowedFields(data, ['id', 'reporterId', 'targetType', 'targetId', 'reason', 'createdAt']) &&
+             hasRequiredFields(data, ['id', 'reporterId', 'targetType', 'targetId', 'reason', 'createdAt']) &&
+             data.id == reportId &&
+             validStringLength(data.id, 1, 128) &&
+             data.reporterId == request.auth.uid &&
+             validStringLength(data.targetType, 1, 40) &&
+             validStringLength(data.targetId, 0, 128) &&
+             validStringLength(data.reason, 1, 240) &&
+             validStringLength(data.createdAt, 1, 40);
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // Public-to-authenticated rider profiles (no PII stored here)
+    match /users/{uid} {
+      allow read: if isAuthenticated();
+      allow create: if isOwner(uid) && isValidUser(request.resource.data, uid);
+      allow update: if isOwner(uid) &&
+                       isValidUser(request.resource.data, uid) &&
+                       areImmutableFieldsUnchanged(['id', 'createdAt']);
+      allow delete: if isOwner(uid);
+    }
+
+    // Owner-only private PII (email, blockedUsers, reportedRideIds)
+    match /userPrivate/{uid} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid) && isValidUserPrivate(request.resource.data);
+      allow update: if isOwner(uid) && isValidUserPrivate(request.resource.data);
+      allow delete: if isOwner(uid);
+    }
+
+    // Rides feed & author-private rides
+    match /rides/{rideId} {
+      allow read: if resource.data.privacy in ['public', 'hide_location'] ||
+                     (isAuthenticated() && request.auth.uid == resource.data.authorId);
+
+      allow create: if isAuthenticated() &&
+                       request.resource.data.authorId == request.auth.uid &&
+                       isValidRide(request.resource.data, rideId) &&
+                       request.resource.data.kudos.size() == 0 &&
+                       request.resource.data.comments.size() == 0;
+
+      allow update: if (isAuthenticated() &&
+                        request.auth.uid == resource.data.authorId &&
+                        areImmutableFieldsUnchanged(['id', 'authorId', 'createdAt']) &&
+                        isValidRide(request.resource.data, rideId)) ||
+                       isValidKudosUpdate(rideId) ||
+                       isValidCommentsUpdate(rideId);
+
+      allow delete: if isAuthenticated() && request.auth.uid == resource.data.authorId;
+
+      // Owner-only private location coordinates when ride privacy == 'hide_location'
+      match /private/{docId} {
+        allow read: if isParentRideAuthor(rideId) &&
+                       (resource == null || resource.data.authorId == request.auth.uid);
+        allow create: if isParentRideAuthor(rideId) &&
+                         isValidPrivateRideLocation(request.resource.data);
+        allow update: if isParentRideAuthor(rideId) &&
+                         resource.data.authorId == request.auth.uid &&
+                         areImmutableFieldsUnchanged(['authorId']) &&
+                         isValidPrivateRideLocation(request.resource.data);
+        allow delete: if isParentRideAuthor(rideId) &&
+                         (resource == null || resource.data.authorId == request.auth.uid);
+      }
+    }
+
+    // Notifications: recipient can read/mark-read/delete; actor can create
+    match /notifications/{notifId} {
+      allow read: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow create: if isAuthenticated() &&
+                       request.resource.data.actorId == request.auth.uid &&
+                       isValidNotification(request.resource.data);
+      allow update: if isAuthenticated() &&
+                       resource.data.userId == request.auth.uid &&
+                       request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']) &&
+                       isValidNotification(request.resource.data);
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+
+    // Trail status overrides: public read, authenticated community updates
+    match /trailStatus/{trailId} {
+      allow read: if true;
+      allow create, update: if isAuthenticated() && isValidTrailStatus(request.resource.data, trailId);
+      allow delete: if false;
+    }
+
+    // Abuse reports: authenticated create & self-read only (immutable)
+    match /reports/{reportId} {
+      allow read: if isAuthenticated() && resource.data.reporterId == request.auth.uid;
+      allow create: if isAuthenticated() && isValidReport(request.resource.data, reportId);
+      allow update, delete: if false;
+    }
+
+    // Explicit catch-all default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

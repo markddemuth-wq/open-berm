@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: open-berm
+    runtime: node
+    plan: starter
+    buildCommand: "echo Ready"
+    startCommand: "node server.js"
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATA_DIR
+        value: /var/data
+    disk:
+      name: open-berm-data
+      mountPath: /var/data
+      sizeGB: 5

@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Open Berm — Community Rides &amp; Nearby Trail Discovery</title>
+  <meta name="theme-color" content="#0f766e" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Open Berm" />
+  <link rel="manifest" href="/manifest.json?v=20261211u" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
+  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png" />
+  <link rel="stylesheet" href="/styles.css?v=20261211u" />
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="topbar-row-top">
+          <button class="brand" id="brandBtn" type="button" aria-label="Open Berm Home">
+            <span class="brand-mark" aria-hidden="true">
+              <svg viewBox="0 0 32 32" width="32" height="32" fill="none">
+                <rect width="32" height="32" rx="9" fill="#0f766e"/>
+                <path d="M5 23L12.5 11.5L17.5 18.5L21 14L27 23H5Z" fill="#ecfdf5" fill-opacity="0.95"/>
+                <path d="M8.5 23.5C11.5 19.5 15 19.5 18.5 22C21.5 24 24 21 26.5 19" stroke="#f97316" stroke-width="2.2" stroke-linecap="round"/>
+              </svg>
+            </span>
+            <span class="brand-text">
+              <strong>Open Berm</strong>
+              <small>Simple Trail Riding &amp; Maps</small>
+            </span>
+          </button>
+
+          <div class="topbar-actions">
+            <button class="btn-secondary" id="openTrackRideBtn" type="button" title="Record your ride live with GPS">
+              <span class="live-rec-dot hidden" id="topbarRecDot"></span>
+              <span id="openTrackRideLabel">Track Ride</span>
+            </button>
+            <button class="btn-primary" id="openPostRideBtn" type="button">+ Post a Ride</button>
+
+            <div class="notif-wrap">
+              <button class="btn-secondary updates-btn" id="notifBtn" type="button" aria-label="Follower Updates">
+                <span>Updates</span>
+                <span class="notif-dot hidden" id="notifCount">0</span>
+              </button>
+              <div class="dropdown-panel hidden" id="notifPanel">
+                <div class="dropdown-head">
+                  <strong>Follower Updates</strong>
+                  <button class="text-btn" id="markReadBtn" type="button">Mark all read</button>
+                </div>
+                <div id="notifList" class="notif-list"></div>
+              </div>
+            </div>
+
+            <div class="account-wrap">
+              <button class="account-btn" id="accountBtn" type="button">
+                <span class="avatar-sm" id="currentAvatar">OB</span>
+                <span class="account-name" id="currentUserName">Rider</span>
+                <span class="level-chip-sm" id="currentLevelTag">Lv 1</span>
+                <svg viewBox="0 0 20 20" width="16" height="16" fill="currentColor">
+                  <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd"/>
+                </svg>
+              </button>
+              <div class="dropdown-panel hidden" id="accountPanel">
+                <div class="dropdown-head">
+                  <strong>Account</strong>
+                </div>
+                <div id="accountList" class="account-list"></div>
+                <div class="dropdown-foot" style="display:flex;flex-direction:column;gap:8px;">
+                  <button class="btn-primary full-width" id="openAuthBtn" type="button">Sign In / Register</button>
+                  <button class="btn-secondary full-width" id="openNewRiderBtn" type="button">Edit Profile Name</button>
+                  <button class="btn-secondary full-width" id="forceRefreshAppBtn" type="button">Refresh / Check Updates</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <nav class="main-nav" aria-label="Primary">
+          <button class="nav-pill active" data-view="home" type="button">
+            <span>Home Feed</span>
+          </button>
+          <button class="nav-pill" data-view="record" type="button">
+            <span class="live-rec-dot hidden" id="navRecordDot"></span>
+            <span>Track Ride</span>
+          </button>
+          <button class="nav-pill" data-view="trails" type="button">
+            <span>Nearby Trails</span>
+          </button>
+          <button class="nav-pill" data-view="profile" type="button">
+            <span>My Profile &amp; Levels</span>
+          </button>
+          <button class="nav-pill" data-view="help" type="button">
+            <span>Help Guide</span>
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- HOME VIEW -->
+      <section id="homeView" class="view">
+        <div id="mobileGlanceCard" class="card mobile-glance-card"></div>
+
+        <div class="quick-start-bar card">
+          <div class="quick-start-copy">
+            <strong id="homeWelcomeHeadline">Welcome back! What would you like to do?</strong>
+            <span class="muted-sm" id="homeLevelSubline">Earn XP from every mile, climb, and week you ride. Every 50 levels awards an Online Certificate + 2 bonus levels!</span>
+          </div>
+          <div class="quick-start-actions">
+            <button class="btn-primary" id="quickTrackRideBtn" type="button">Start Tracking Ride</button>
+            <button class="btn-accent hidden" id="quickPostTrackedBtn" type="button">Post Just-Tracked Ride</button>
+            <button class="btn-secondary" id="quickPostRideBtn" type="button">+ Post a Ride</button>
+            <button class="btn-secondary" id="quickGoalsBtn" type="button">Set Weekly Goals</button>
+            <button class="btn-secondary" data-jump-view="trails" type="button">Find Nearby Trails</button>
+            <button class="btn-secondary" data-jump-view="profile" type="button">My Level &amp; Certificates</button>
+          </div>
+        </div>
+
+        <div class="home-layout">
+          <div class="feed-column">
+            <div class="feed-controls card">
+              <div class="feed-tabs-row">
+                <div class="segmented-tabs" role="tablist" aria-label="Ride Feed Tabs">
+                  <button class="seg-tab active" id="tabFollowing" data-tab="following" type="button">
+                    Following <span class="tab-count" id="followingRidesCount">0</span>
+                  </button>
+                  <button class="seg-tab" id="tabMyRides" data-tab="mine" type="button">
+                    My Rides <span class="tab-count" id="myRidesCount">0</span>
+                  </button>
+                </div>
+
+                <div class="search-box">
+                  <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="8.5" cy="8.5" r="5.5"/>
+                    <path d="M13 13l4 4" stroke-linecap="round"/>
+                  </svg>
+                  <input id="feedSearchInput" type="search" placeholder="Search rides, trails, or notes..." />
+                </div>
+              </div>
+
+              <div class="type-filter-row" id="feedTypeFilters">
+                <button class="filter-chip active" data-type="all" type="button">All Types</button>
+                <button class="filter-chip" data-type="mtb" type="button">MTB</button>
+                <button class="filter-chip" data-type="gravel" type="button">Gravel</button>
+                <button class="filter-chip" data-type="ebike" type="button">E-Bike</button>
+                <button class="filter-chip" data-type="offroad" type="button">Dirt / Off-Road</button>
+              </div>
+            </div>
+
+            <div id="ridesFeed" class="rides-feed"></div>
+          </div>
+
+          <aside class="sidebar-column">
+            <div class="card sidebar-card goals-sidebar-card" id="sidebarGoalsCard">
+              <div class="card-head-row">
+                <div>
+                  <h3>This Week's Goals</h3>
+                  <p class="muted-sm" id="sidebarGoalsSub">Last 7 days progress</p>
+                </div>
+                <button class="text-btn" id="openGoalsBtn" type="button">Edit Goals</button>
+              </div>
+              <div id="sidebarGoalsBody"></div>
+            </div>
+
+            <div class="card sidebar-card" id="homeMapCard">
+              <div class="card-head-row">
+                <div>
+                  <h3 id="homeMapHeading">Community Ride Map</h3>
+                  <p class="muted-sm" id="homeMapSubheading">Pan &amp; zoom · click pins or explore trails</p>
+                </div>
+                <div style="display:flex;gap:8px;align-items:center;">
+                  <button class="text-btn" id="homeMapExpandBtn" type="button">Expand</button>
+                  <button class="text-btn" id="resetHomeMapBtn" type="button">Fit</button>
+                </div>
+              </div>
+
+              <div class="home-map-mode-row">
+                <div class="segmented-tabs compact" role="tablist" aria-label="Home Map Mode">
+                  <button class="seg-tab active" data-home-map-mode="rides" type="button">Public Rides</button>
+                  <button class="seg-tab" data-home-map-mode="explore" type="button">Explore Trails</button>
+                </div>
+              </div>
+
+              <div class="home-explore-filters hidden" id="homeExploreFilters">
+                <button class="filter-chip active" data-home-explore-type="my_style" type="button">My Style</button>
+                <button class="filter-chip" data-home-explore-type="mtb" type="button">MTB</button>
+                <button class="filter-chip" data-home-explore-type="gravel" type="button">Gravel</button>
+                <button class="filter-chip" data-home-explore-type="ebike" type="button">E-Bike</button>
+                <button class="filter-chip" data-home-explore-type="offroad" type="button">Off-Road</button>
+              </div>
+
+              <div class="map-frame small-map" id="homeMapFrame">
+                <canvas id="homeMapCanvas"></canvas>
+                <div class="map-overlay-hint" id="homeMapHint">Click a pin to jump to the ride</div>
+              </div>
+
+              <div id="homeExplorePanel" class="home-explore-panel hidden"></div>
+            </div>
+
+            <div class="card sidebar-card promo-sidebar" id="sidebarPromoCard">
+              <div class="promo-badge">100% Free on Open Berm</div>
+              <h3>Find Trails Around You</h3>
+              <p class="muted-sm">
+                Explore nearby MTB, gravel, e-bike &amp; off-road trails for free — with Open/Closed status, weather &amp; dirt forecasts, climb grade splits, offline saves, and GPX downloads.
+              </p>
+              <button class="btn-primary full-width" id="sidebarExploreBtn" type="button">
+                Explore Nearby Trails
+              </button>
+            </div>
+
+            <div class="card sidebar-card">
+              <div class="card-head-row">
+                <h3>People You Follow</h3>
+                <span class="muted-sm" id="followingSummaryText">Following 0</span>
+              </div>
+              <input id="findRiderInput" type="search" placeholder="Search username to follow a friend..." style="width:100%;margin:8px 0;padding:8px 10px;border:1px solid var(--border);border-radius:10px;background:var(--surface);font-size:0.88rem;" />
+              <div id="ridersDirectory" class="riders-directory"></div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- NEARBY TRAILS VIEW -->
+      <section id="trailsView" class="view hidden">
+        <div class="trails-header card">
+          <div class="trails-title-block">
+            <div class="promo-badge">Free Trail Discovery</div>
+            <h1>Trails Around You</h1>
+            <p class="muted-sm">
+              Real-time nearby trails tailored for MTB, Gravel, E-Bike, and Dirt / Off-Road riding.
+            </p>
+          </div>
+
+          <div class="trails-toolbar">
+            <button class="btn-secondary" id="useGpsBtn" type="button">Use My Location</button>
+            <label class="inline-select">
+              <span>Region</span>
+              <select id="trailsRegionSelect"></select>
+            </label>
+            <label class="inline-select">
+              <span>Radius</span>
+              <select id="trailsRadiusSelect">
+                <option value="5">Within 5 mi</option>
+                <option value="15">Within 15 mi</option>
+                <option value="30" selected>Within 30 mi</option>
+                <option value="50">Within 50 mi</option>
+              </select>
+            </label>
+            <label class="inline-select">
+              <span>Ride Type</span>
+              <select id="trailsTypeSelect">
+                <option value="my_style">My Riding Style</option>
+                <option value="all" selected>All Types</option>
+                <option value="mtb">MTB</option>
+                <option value="gravel">Gravel</option>
+                <option value="ebike">E-Bike</option>
+                <option value="offroad">Dirt / Off-Road</option>
+              </select>
+            </label>
+            <label class="inline-select">
+              <span>Difficulty</span>
+              <select id="trailsDifficultySelect">
+                <option value="all">Any</option>
+                <option value="Beginner">Beginner</option>
+                <option value="Intermediate">Intermediate</option>
+                <option value="Advanced">Advanced</option>
+                <option value="Expert">Expert</option>
+              </select>
+            </label>
+            <label class="inline-select">
+              <span>Status</span>
+              <select id="trailsStatusSelect">
+                <option value="all">All Statuses</option>
+                <option value="open">Open Only</option>
+                <option value="closed">Closed Only</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="style-prefs-bar">
+            <span class="muted-sm"><strong>My Riding Style:</strong></span>
+            <div class="type-filter-row" id="myStyleChips">
+              <button class="filter-chip" data-style-type="mtb" type="button">MTB</button>
+              <button class="filter-chip" data-style-type="gravel" type="button">Gravel</button>
+              <button class="filter-chip" data-style-type="ebike" type="button">E-Bike</button>
+              <button class="filter-chip" data-style-type="offroad" type="button">Dirt / Off-Road</button>
+            </div>
+            <span class="muted-sm" id="styleSavedNotice">Pick what you ride to tailor map discovery</span>
+          </div>
+        </div>
+
+        <div class="trails-workspace" id="trailsWorkspace">
+          <div class="card trails-map-card">
+            <div class="card-head-row">
+              <div>
+                <h3 id="trailsMapTitle">Topographic Trail Map</h3>
+                <p class="muted-sm" id="trailsMapSubtitle">Drag to pan · Scroll to zoom · Click any trail</p>
+              </div>
+              <button class="text-btn" id="resetTrailsMapBtn" type="button">Recenter</button>
+            </div>
+            <div class="map-frame large-map" id="trailsMapFrame">
+              <canvas id="trailsMapCanvas"></canvas>
+              <div class="map-hud-top-left" id="trailsMapLayerHud">
+                <button class="hud-pill active" data-map-layer="topo" type="button">Topo</button>
+                <button class="hud-pill" data-map-layer="relief" type="button">Terrain</button>
+              </div>
+              <div class="map-explore-status" id="trailsExploreStatus">Pan map to discover trails</div>
+              <div class="map-hud-zoom">
+                <button class="hud-icon-btn" id="trailsZoomInBtn" type="button" aria-label="Zoom in">+</button>
+                <button class="hud-icon-btn" id="trailsZoomOutBtn" type="button" aria-label="Zoom out">&minus;</button>
+              </div>
+              <div class="map-legend">
+                <span><i class="leg-dot" style="background:#16a34a"></i>Beginner</span>
+                <span><i class="leg-dot" style="background:#0284c7"></i>Intermediate</span>
+                <span><i class="leg-dot" style="background:#ea580c"></i>Advanced</span>
+                <span><i class="leg-dot" style="background:#1e293b"></i>Expert</span>
+                <span><i class="leg-dot" style="background:#dc2626"></i>Closed</span>
+              </div>
+            </div>
+            <div id="selectedTrailDrawer" class="trail-detail-drawer hidden"></div>
+          </div>
+
+          <div class="trails-list-panel">
+            <div class="card list-panel-head">
+              <div>
+                <strong id="trailsListCount">Nearby Trails</strong>
+                <div class="muted-sm" id="trailsActivePlanNote">Free Plan</div>
+              </div>
+              <button class="filter-chip" id="offlineOnlyToggle" type="button">Offline Saved (0)</button>
+            </div>
+            <div id="trailsList" class="trails-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- LIVE RIDE TRACKER VIEW -->
+      <section id="recordView" class="view hidden">
+        <div class="card tracker-header-card">
+          <div class="card-head-row">
+            <div>
+              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                <h1 style="margin:0;font-size:1.5rem;">Live Ride Tracker</h1>
+                <span class="status-pill open" id="trackerStatusBadge">Ready</span>
+              </div>
+              <p class="muted-sm" style="margin:4px 0 0;">Press <strong>Start Ride</strong> when you hit the trail. When you're done, tap <strong>Finish &amp; Post Ride</strong> to review, add photos, choose privacy, and post.</p>
+            </div>
+            <div class="tracker-mode-controls">
+              <label class="field-inline">
+                <span>Bike / Type</span>
+                <select id="trackerRideTypeSelect">
+                  <option value="mtb">MTB</option>
+                  <option value="gravel">Gravel</option>
+                  <option value="ebike">E-Bike</option>
+                  <option value="offroad">Dirt / Off-Road</option>
+                </select>
+              </label>
+              <label class="field-inline">
+                <span>Tracking Source</span>
+                <select id="trackerModeSelect">
+                  <option value="gps">Real Phone GPS</option>
+                  <option value="demo">Demo / Indoor Test</option>
+                </select>
+              </label>
+            </div>
+          </div>
+
+          <div class="tracker-stats-grid">
+            <div class="tracker-stat-tile">
+              <small>Elapsed Time</small>
+              <strong id="trackerTimeVal">00:00</strong>
+            </div>
+            <div class="tracker-stat-tile">
+              <small>Miles</small>
+              <strong id="trackerDistVal">0.00 mi</strong>
+            </div>
+            <div class="tracker-stat-tile">
+              <small>Top Speed</small>
+              <strong id="trackerMaxSpeedVal">0.0 mph</strong>
+              <div class="muted-sm" id="trackerNowSpeedSub">Now: 0.0 mph</div>
+            </div>
+            <div class="tracker-stat-tile">
+              <small>Avg Speed</small>
+              <strong id="trackerAvgSpeedVal">0.0 mph</strong>
+            </div>
+            <div class="tracker-stat-tile">
+              <small>Elevation Climbed</small>
+              <strong id="trackerElevVal">+0 ft</strong>
+              <div class="muted-sm" id="trackerElevSub">GPS / Terrain Auto</div>
+            </div>
+            <div class="tracker-stat-tile tracker-air-tile">
+              <small>Jump Air Time</small>
+              <strong id="trackerAirVal">0.0s</strong>
+              <div class="muted-sm" id="trackerJumpCount">0 jumps logged</div>
+            </div>
+            <div class="tracker-stat-tile tracker-aggro-tile">
+              <small>Ride Aggressiveness</small>
+              <strong id="trackerAggroVal">Ready · 0/100</strong>
+              <div class="aggro-meter">
+                <div class="aggro-fill" id="trackerAggroFill" style="width:0%"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="tracker-air-actions">
+            <button class="btn-secondary" id="trackerLogJumpBtn" type="button">+ Log Jump (+0.8s)</button>
+            <button class="btn-secondary" id="trackerMotionToggleBtn" type="button" aria-pressed="false">Auto Jump Sensor: Off</button>
+            <button class="btn-accent" id="trackerSendLockNowBtn" type="button">Send to Lock Screen Now</button>
+            <button class="btn-secondary" id="trackerLockNotifBtn" type="button" aria-pressed="false">Lock Screen Banner: Off</button>
+            <button class="btn-primary" id="openLockScreenHudBtn" type="button">Open Lock Screen View</button>
+            <span class="muted-sm" id="trackerGpsStatus">Tap Start Ride to lock onto your GPS signal.</span>
+          </div>
+          <div class="muted-sm" id="trackerLockHint">Tap Start Ride or Send to Lock Screen Now and tap Allow so your live miles, air time, top/avg speed, and aggressiveness appear on your lock screen. On iPhone Safari, use Share → Add to Home Screen for Lock Screen alerts, or tap Open Lock Screen View right now to keep live stats visible and prevent iPhone/Android browsers from pausing GPS while riding.</div>
+
+          <div class="tracker-controls-bar">
+            <button class="btn-primary btn-lg" id="trackerStartBtn" type="button">Start Ride</button>
+            <button class="btn-secondary btn-lg hidden" id="trackerPauseBtn" type="button">Pause Ride</button>
+            <button class="btn-accent btn-lg hidden" id="trackerFinishBtn" type="button">Finish &amp; Post Ride</button>
+            <button class="btn-secondary btn-lg hidden" id="trackerSaveOnlyBtn" type="button">Save for Later</button>
+            <button class="btn-ghost-sm hidden" id="trackerDiscardBtn" type="button">Discard</button>
+          </div>
+        </div>
+
+        <div class="card map-card tracker-map-card">
+          <div class="card-head-row">
+            <div>
+              <h3>Live GPS Route Map</h3>
+              <p class="muted-sm" id="trackerRouteSummary">Your route draws here as you ride</p>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <button class="filter-chip active" id="trackerFollowGpsBtn" type="button" aria-pressed="true">Following GPS ✓</button>
+              <button class="text-btn" id="resetTrackerMapBtn" type="button">Center Route</button>
+            </div>
+          </div>
+          <div class="map-frame tracker-map">
+            <canvas id="trackerMapCanvas"></canvas>
+          </div>
+        </div>
+
+        <div class="card tracker-saved-card" style="padding:20px;margin-top:18px;">
+          <div class="card-head-row">
+            <div>
+              <h3 style="margin:0 0 2px;">Your Tracked Rides (Most Recent First)</h3>
+              <p class="muted-sm" style="margin:0;">Every ride you track stays saved here ready to publish whenever you want.</p>
+            </div>
+          </div>
+          <div id="savedTrackedRidesList" class="tracked-rides-list"></div>
+        </div>
+      </section>
+
+      <!-- MY PROFILE & LEVELS VIEW -->
+      <section id="profileView" class="view hidden">
+        <div id="profileDashboard"></div>
+      </section>
+
+      <!-- HELP GUIDE VIEW -->
+      <section id="helpView" class="view hidden">
+        <div class="card help-hero-card">
+          <div class="promo-badge">Easy Step-by-Step Guide</div>
+          <h1>How to Use Open Berm</h1>
+          <p>
+            Everything on Open Berm is designed to be clear and straightforward. Choose any step below to jump straight to that screen.
+          </p>
+        </div>
+
+        <div class="help-grid">
+          <div class="card help-step-card">
+            <span class="help-step-num">1</span>
+            <h3>See Community Rides</h3>
+            <p>On the <strong>Home Feed</strong>, you can see rides posted by everyone (<strong>All Rides</strong>) or only people you follow (<strong>Following</strong>). Each ride card shows a map of where they rode, plus photos and videos.</p>
+            <button class="btn-secondary" data-jump-view="home" type="button">Go to Home Feed</button>
+          </div>
+
+          <div class="card help-step-card">
+            <span class="help-step-num">2</span>
+            <h3>Post Your Ride &amp; Control Privacy</h3>
+            <p>Click the green <strong>+ Post a Ride</strong> button at the top. You can upload photos or videos and pick whether everyone sees where you rode (<strong>Public</strong>), sees only your photos (<strong>Hide Location</strong>), or keeps it just for you (<strong>Private</strong>).</p>
+            <button class="btn-primary" id="helpPostRideBtn" type="button">+ Post a Ride Now</button>
+          </div>
+
+          <div class="card help-step-card">
+            <span class="help-step-num">3</span>
+            <h3>Find Open Trails Around You</h3>
+            <p>Click <strong>Nearby Trails</strong> to see trails near your town or current GPS location. Green pills mean a trail is <strong>Open</strong>; red pills mean a trail is <strong>Closed</strong>. You can drag the map anywhere to discover new trails that match your riding style.</p>
+            <button class="btn-secondary" data-jump-view="trails" type="button">Open Nearby Trails</button>
+          </div>
+
+          <div class="card help-step-card">
+            <span class="help-step-num">4</span>
+            <h3>Earn Levels &amp; Online Certificates</h3>
+            <p>Every mile you ride, every foot you climb, and every week you stay active adds XP to your rider level. Every <strong>50 levels</strong> (Level 50, 100, 150...), you earn <strong>+2 Bonus Free Levels</strong> and an official <strong>Online Certificate</strong> you can view or print.</p>
+            <button class="btn-secondary" data-jump-view="profile" type="button">View My Level &amp; Certificates</button>
+          </div>
+
+          <div class="card help-step-card">
+            <span class="help-step-num">5</span>
+            <h3>100% Free Trail Tools &amp; Phone App</h3>
+            <p>Everything on Open Berm is free — GPX route downloads, offline trail saving, weather &amp; dirt forecasts, climb grade splits, weekly riding goals, and air-time tracking. On iPhone Safari tap <strong>Share → Add to Home Screen</strong> (or Chrome Menu → Install App on Android) to run Open Berm full-screen like a native app.</p>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+              <a class="muted-sm" href="/privacy.html">Privacy Policy</a>
+              <a class="muted-sm" href="/terms.html">Terms</a>
+              <a class="muted-sm" href="/support.html">Support</a>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="footer-inner">
+        <span><strong>Open Berm</strong> — Original community riding &amp; trail-discovery app.</span>
+        <div class="footer-links">
+          <a href="/privacy.html">Privacy Policy</a>
+          <a href="/terms.html">Terms of Service</a>
+          <a href="/support.html">Support</a>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- POST RIDE MODAL -->
+  <div class="modal-backdrop hidden" id="postRideModal" role="dialog" aria-modal="true" aria-labelledby="postRideTitle">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <div>
+          <h2 id="postRideTitle">Post Your Ride</h2>
+          <p class="muted-sm">Share photos, videos, stats, and choose whether to show or hide where you rode.</p>
+        </div>
+        <button class="icon-close" data-close-modal="postRideModal" type="button" aria-label="Close">&times;</button>
+      </div>
+
+      <form id="postRideForm" class="modal-body">
+        <div id="trackedRidePickerBox" class="tracked-picker-box">
+          <div class="card-head-row" style="margin-bottom:8px;">
+            <strong>Pick a Tracked Ride (Most Recent First)</strong>
+            <button class="text-btn" id="composerTrackNewBtn" type="button">+ Track New Ride (GPS)</button>
+          </div>
+          <select id="trackedRidePickerSelect" aria-label="Select a tracked ride to publish"></select>
+          <div id="trackedRideQuickList" class="tracked-quick-list"></div>
+        </div>
+        <div id="trackedRideBanner" class="tracked-banner hidden">
+          <div><strong>Tracked ride loaded!</strong> Review your GPS route &amp; stats below, add photos, choose privacy, and tap <strong>Publish Ride</strong>.</div>
+          <button class="btn-accent" id="quickPublishTrackedBtn" type="submit">Publish Tracked Ride Now</button>
+        </div>
+        <div class="form-grid-2">
+          <div class="form-col">
+            <label class="field">
+              <span>Ride Title *</span>
+              <input id="rideTitleInput" type="text" required maxlength="120" placeholder="e.g., Sunset Ridge Singletrack Loop" />
+            </label>
+
+            <div class="field-row-2">
+              <label class="field">
+                <span>Ride Type</span>
+                <select id="rideTypeInput">
+                  <option value="mtb">MTB</option>
+                  <option value="gravel">Gravel</option>
+                  <option value="ebike">E-Bike</option>
+                  <option value="offroad">Dirt / Off-Road</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Difficulty</span>
+                <select id="rideDifficultyInput">
+                  <option value="Beginner">Beginner</option>
+                  <option value="Intermediate" selected>Intermediate</option>
+                  <option value="Advanced">Advanced</option>
+                  <option value="Expert">Expert</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="field-row-3">
+              <label class="field">
+                <span>Distance (mi)</span>
+                <input id="rideDistanceInput" type="number" step="any" min="0.1" max="500" value="12.4" required />
+              </label>
+              <label class="field">
+                <span>Elevation (ft)</span>
+                <input id="rideElevationInput" type="number" step="1" min="0" max="40000" value="1350" required />
+              </label>
+              <label class="field">
+                <span>Duration (min)</span>
+                <input id="rideDurationInput" type="number" step="1" min="1" max="2000" value="75" required />
+              </label>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:-4px 0 4px;">
+              <button class="text-btn" id="recalcElevationBtn" type="button">Sync Real Terrain Elevation</button>
+              <span class="muted-sm" id="recalcElevationStatus"></span>
+            </div>
+
+            <label class="field">
+              <span>Jump / Air Time (seconds, optional)</span>
+              <input id="rideAirTimeInput" type="number" step="any" min="0" max="600" value="0" />
+            </label>
+
+            <label class="field">
+              <span>Ride Notes</span>
+              <textarea id="rideDescInput" rows="3" maxlength="1200" placeholder="Trail conditions, highlights, bike setup..."></textarea>
+            </label>
+
+            <div class="field">
+              <span>Photos &amp; Videos</span>
+              <label class="upload-dropzone" id="uploadDropzone">
+                <input id="rideMediaInput" type="file" accept="image/*,video/*" multiple hidden />
+                <strong>Click or drop photos &amp; videos here</strong>
+                <small>Supports JPG, PNG, WebP, GIF, MP4, WebM, MOV (up to 50 MB each)</small>
+              </label>
+              <div id="uploadPreviewGrid" class="upload-preview-grid"></div>
+            </div>
+          </div>
+
+          <div class="form-col">
+            <div class="field">
+              <span>Privacy — Who can see this ride &amp; where it was?</span>
+              <div class="privacy-options" id="privacyOptions">
+                <label class="privacy-card selected">
+                  <input type="radio" name="ridePrivacy" value="public" checked />
+                  <div>
+                    <strong>Public (Show Location)</strong>
+                    <small>Everyone sees the ride, media, and where you rode on the map.</small>
+                  </div>
+                </label>
+                <label class="privacy-card">
+                  <input type="radio" name="ridePrivacy" value="hide_location" />
+                  <div>
+                    <strong>Hide Location</strong>
+                    <small>Followers &amp; community see your photos/videos, but location &amp; map stay hidden.</small>
+                  </div>
+                </label>
+                <label class="privacy-card">
+                  <input type="radio" name="ridePrivacy" value="private" />
+                  <div>
+                    <strong>Private (Only Me)</strong>
+                    <small>Completely private. Hidden from feeds, followers, and maps.</small>
+                  </div>
+                </label>
+              </div>
+            </div>
+
+            <label class="field">
+              <span>Location / Trail Name</span>
+              <input id="rideLocationNameInput" type="text" maxlength="120" value="Cedar Crest Trailhead, Bentonville" />
+            </label>
+
+            <div class="field-row-2">
+              <label class="field">
+                <span>Region</span>
+                <select id="rideRegionSelect"></select>
+              </label>
+              <div class="field">
+                <span>Pin Coordinates</span>
+                <div class="coords-readout" id="rideCoordsReadout">36.3729, -94.2088</div>
+              </div>
+            </div>
+
+            <div class="field">
+              <div class="card-head-row">
+                <span>Tap map to trace your ride route</span>
+                <button class="text-btn" id="clearRoutePinsBtn" type="button">Reset Route</button>
+              </div>
+              <div class="map-frame composer-map">
+                <canvas id="composerMapCanvas"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="postRideErrorMsg" class="error-banner hidden" role="alert"></div>
+        <div class="modal-footer">
+          <button class="btn-secondary" data-close-modal="postRideModal" type="button">Cancel</button>
+          <button class="btn-primary" id="submitRideBtn" type="submit">Publish Ride</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- CREATE RIDER MODAL -->
+  <div class="modal-backdrop hidden" id="newRiderModal" role="dialog" aria-modal="true" aria-labelledby="newRiderTitle">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h2 id="newRiderTitle">Create Rider Profile</h2>
+        <button class="icon-close" data-close-modal="newRiderModal" type="button" aria-label="Close">&times;</button>
+      </div>
+      <form id="newRiderForm" class="modal-body">
+        <label class="field">
+          <span>Username / Name *</span>
+          <input id="newRiderName" type="text" required maxlength="60" placeholder="e.g., Jordan Taylor" />
+        </label>
+        <label class="field">
+          <span>Bio (optional)</span>
+          <textarea id="newRiderBio" rows="2" maxlength="200" placeholder="What do you ride?"></textarea>
+        </label>
+        <div class="modal-footer">
+          <button class="btn-secondary" data-close-modal="newRiderModal" type="button">Cancel</button>
+          <button class="btn-primary" type="submit">Save Profile</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- RIDER PROFILE MODAL -->
+  <div class="modal-backdrop hidden" id="riderProfileModal" role="dialog" aria-modal="true">
+    <div class="modal-card modal-md">
+      <div class="modal-header">
+        <h2 id="riderProfileTitle">Rider Profile</h2>
+        <button class="icon-close" data-close-modal="riderProfileModal" type="button" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body" id="riderProfileBody"></div>
+    </div>
+  </div>
+
+  <!-- CERTIFICATE MODAL -->
+  <div class="modal-backdrop hidden" id="certificateModal" role="dialog" aria-modal="true" aria-labelledby="certificateModalTitle">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <div>
+          <div class="promo-badge" id="certificateModalBadge">Official Milestone Award</div>
+          <h2 id="certificateModalTitle">Online Achievement Certificate</h2>
+        </div>
+        <button class="icon-close" data-close-modal="certificateModal" type="button" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body" id="certificateModalBody"></div>
+    </div>
+  </div>
+
+  <!-- WEEKLY GOALS MODAL -->
+  <div class="modal-backdrop hidden" id="goalsModal" role="dialog" aria-modal="true" aria-labelledby="goalsModalTitle">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <div>
+          <h2 id="goalsModalTitle">Set Weekly Riding Goals</h2>
+          <p class="muted-sm">Pick how many miles, rides, and feet of climbing you want each week.</p>
+        </div>
+        <button class="icon-close" data-close-modal="goalsModal" type="button" aria-label="Close">&times;</button>
+      </div>
+      <form id="goalsForm" class="modal-body">
+        <div class="form-col">
+          <label class="field">
+            <span>Weekly Miles Goal (miles / 7 days)</span>
+            <input id="goalMilesInput" type="number" step="1" min="1" max="500" required />
+          </label>
+          <label class="field">
+            <span>How Often You Want to Ride (rides / 7 days)</span>
+            <input id="goalRidesInput" type="number" step="1" min="1" max="21" required />
+          </label>
+          <label class="field">
+            <span>Weekly Climbing Goal (feet, optional — 0 to skip)</span>
+            <input id="goalElevationInput" type="number" step="100" min="0" max="50000" required />
+          </label>
+        </div>
+        <div class="modal-footer">
+          <button class="btn-secondary" data-close-modal="goalsModal" type="button">Cancel</button>
+          <button class="btn-primary" type="submit">Save Goals</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- PHONE GLANCE & MOBILE INSTALL MODAL -->
+  <div class="modal-backdrop hidden" id="phoneViewModal" role="dialog" aria-modal="true" aria-labelledby="phoneViewTitle">
+    <div class="modal-card modal-md">
+      <div class="modal-header">
+        <div>
+          <div class="promo-badge">Phone Glance &amp; Home Screen</div>
+          <h2 id="phoneViewTitle">Check Your Miles on Your Phone</h2>
+        </div>
+        <button class="icon-close" data-close-modal="phoneViewModal" type="button" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body" id="phoneViewBody"></div>
+    </div>
+  </div>
+
+  <!-- LIGHTBOX MODAL -->
+  <div class="modal-backdrop hidden" id="lightboxModal" role="dialog" aria-modal="true">
+    <div class="lightbox-card">
+      <button class="icon-close lightbox-close" data-close-modal="lightboxModal" type="button" aria-label="Close">&times;</button>
+      <div id="lightboxContent" class="lightbox-content"></div>
+      <p id="lightboxCaption" class="lightbox-caption"></p>
+    </div>
+  </div>
+
+  <!-- SIGN IN / REGISTER MODAL -->
+  <div class="modal-backdrop hidden" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <div>
+          <h2 id="authModalTitle">Open Berm Account</h2>
+          <p class="muted-sm">Sign in or create an account with a username and password.</p>
+        </div>
+        <button class="icon-close" data-close-modal="authModal" type="button" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="segmented-tabs auth-tabs" role="tablist">
+          <button class="seg-tab active" id="authTabLogin" type="button">Sign In</button>
+          <button class="seg-tab" id="authTabRegister" type="button">Create Account</button>
+        </div>
+
+        <form id="loginForm" class="form-col" style="margin-top:14px;">
+          <label class="field">
+            <span>Username *</span>
+            <input id="loginUsernameInput" type="text" required maxlength="60" placeholder="Jordan Taylor" />
+          </label>
+          <label class="field">
+            <span>Password *</span>
+            <input id="loginPasswordInput" type="password" required minlength="6" placeholder="Password" />
+          </label>
+          <p id="authErrorMsg" class="muted-sm hidden" style="color:var(--danger);margin:0;font-weight:700;"></p>
+          <div class="modal-footer">
+            <button class="btn-secondary" data-close-modal="authModal" type="button">Cancel</button>
+            <button class="btn-primary" type="submit">Sign In</button>
+          </div>
+        </form>
+
+        <form id="registerForm" class="form-col hidden" style="margin-top:14px;">
+          <label class="field">
+            <span>Username *</span>
+            <input id="regNameInput" type="text" required maxlength="60" placeholder="Jordan Taylor" />
+          </label>
+          <label class="field">
+            <span>Password (6+ characters) *</span>
+            <input id="regPasswordInput" type="password" required minlength="6" placeholder="Choose a password" />
+          </label>
+          <p id="regErrorMsg" class="muted-sm hidden" style="color:var(--danger);margin:0;font-weight:700;"></p>
+          <div class="modal-footer">
+            <button class="btn-secondary" data-close-modal="authModal" type="button">Cancel</button>
+            <button class="btn-primary" type="submit">Create Account</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- REPORT CONTENT MODAL -->
+  <div class="modal-backdrop hidden" id="reportModal" role="dialog" aria-modal="true" aria-labelledby="reportModalTitle">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <div>
+          <h2 id="reportModalTitle">Report Ride or Content</h2>
+          <p class="muted-sm">Reporting hides this post from your feed immediately.</p>
+        </div>
+        <button class="icon-close" data-close-modal="reportModal" type="button" aria-label="Close">&times;</button>
+      </div>
+      <form id="reportForm" class="modal-body">
+        <input id="reportTargetIdInput" type="hidden" />
+        <input id="reportTargetTypeInput" type="hidden" value="ride" />
+        <div class="form-col">
+          <label class="field">
+            <span>Reason *</span>
+            <select id="reportReasonSelect" required>
+              <option value="Inappropriate or offensive content">Inappropriate or offensive content</option>
+              <option value="Spam or commercial solicitation">Spam or commercial solicitation</option>
+              <option value="Unsafe trail info or trespassing">Unsafe trail info or trespassing</option>
+              <option value="Harassment or abusive behavior">Harassment or abusive behavior</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Additional Details (optional)</span>
+            <textarea id="reportNotesInput" rows="2" maxlength="160" placeholder="Optional details for moderation review..."></textarea>
+          </label>
+        </div>
+        <div class="modal-footer">
+          <button class="btn-secondary" data-close-modal="reportModal" type="button">Cancel</button>
+          <button class="btn-danger" type="submit">Submit Report &amp; Hide</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- DELETE ACCOUNT MODAL -->
+  <div class="modal-backdrop hidden" id="deleteAccountModal" role="dialog" aria-modal="true" aria-labelledby="deleteAccountTitle">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <div>
+          <h2 id="deleteAccountTitle">Delete Account Permanently</h2>
+          <p class="muted-sm">This permanently deletes your profile, rides, comments, kudos, and session data.</p>
+        </div>
+        <button class="icon-close" data-close-modal="deleteAccountModal" type="button" aria-label="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p id="deleteAccountSummary">Are you sure you want to permanently delete this account?</p>
+        <div class="modal-footer">
+          <button class="btn-secondary" data-close-modal="deleteAccountModal" type="button">Keep Account</button>
+          <button class="btn-danger" id="confirmDeleteAccountBtn" type="button">Yes, Delete Permanently</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FULL-SCREEN LOCK-SCREEN HUD (NO SIGN-IN NEEDED) -->
+  <div id="lockScreenHudOverlay" class="lock-hud-overlay hidden" role="dialog" aria-modal="true" aria-label="Lock Screen Live Ride Stats">
+    <div class="lock-hud-inner">
+      <div class="lock-hud-top">
+        <span class="status-pill open" id="lockHudStatus">Ready</span>
+        <span class="lock-hud-clock" id="lockHudClock">12:00</span>
+        <span class="lock-hud-badge">Open Berm · No Sign-In Needed</span>
+      </div>
+
+      <div class="lock-hud-table">
+        <div class="lock-hud-grid">
+          <div class="lock-hud-tile lock-hud-tile-hero">
+            <small>MILES SO FAR</small>
+            <strong id="lockHudMiles">0.00 mi</strong>
+          </div>
+          <div class="lock-hud-tile lock-hud-tile-hero">
+            <small>RIDE TIME</small>
+            <strong id="lockHudElapsed">00:00</strong>
+          </div>
+          <div class="lock-hud-tile lock-hud-tile-air">
+            <small>AIR TIME</small>
+            <strong id="lockHudAir">0.0s</strong>
+            <div class="lock-hud-sub" id="lockHudJumps">0 jumps logged</div>
+          </div>
+          <div class="lock-hud-tile">
+            <small>TOP SPEED</small>
+            <strong id="lockHudTopSpeed">0.0 mph</strong>
+            <div class="lock-hud-sub" id="lockHudNowSpeed">Now: 0.0 mph</div>
+          </div>
+          <div class="lock-hud-tile">
+            <small>AVG SPEED</small>
+            <strong id="lockHudAvgSpeed">0.0 mph</strong>
+          </div>
+          <div class="lock-hud-tile">
+            <small>ELEVATION</small>
+            <strong id="lockHudElev">+0 ft</strong>
+          </div>
+        </div>
+
+        <div class="lock-hud-aggro-card">
+          <div class="lock-hud-aggro-head">
+            <span>RIDE AGGRESSIVENESS</span>
+            <strong><span id="lockHudAggroLabel">Ready</span> · <span id="lockHudAggroScore">0/100</span></strong>
+          </div>
+          <div class="lock-hud-aggro-track">
+            <div class="lock-hud-aggro-fill" id="lockHudAggroFill" style="width:0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="lock-hud-actions">
+        <button class="lock-hud-btn lock-hud-btn-jump" id="lockHudJumpBtn" type="button">+ Log Jump (+0.8s)</button>
+        <button class="lock-hud-btn lock-hud-btn-primary" id="lockHudToggleRecBtn" type="button">Start Ride</button>
+        <button class="lock-hud-btn" id="lockHudNotifBtn" type="button" aria-pressed="false">Lock Screen Banner: Off</button>
+        <button class="lock-hud-btn" id="closeLockScreenHudBtn" type="button">Close Lock View</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/app.js?v=20261211u"></script>
+</body>
+</html>
