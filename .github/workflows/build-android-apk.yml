@@ -30,7 +30,7 @@ jobs:
         run: npm ci
 
       - name: Sync web app into Android project
-        run: npx cap copy android
+        run: npx cap sync android
 
       - name: Build Android APK
         working-directory: android
