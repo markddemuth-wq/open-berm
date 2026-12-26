@@ -154,15 +154,24 @@ public class NativeRideTrackerPlugin extends Plugin {
         }
         Intent intent = new Intent(getContext(), RideTrackingService.class);
         intent.setAction(RideTrackingService.ACTION_SYNC_STATS);
-        if (call.hasOption("rideType")) intent.putExtra("rideType", call.getString("rideType"));
-        if (call.hasOption("distanceMiles")) intent.putExtra("distanceMiles", call.getDouble("distanceMiles", 0.0));
-        if (call.hasOption("elapsedMs")) intent.putExtra("elapsedMs", (long) Math.round(call.getDouble("elapsedMs", 0.0)));
-        if (call.hasOption("currentSpeedMph")) intent.putExtra("currentSpeedMph", call.getDouble("currentSpeedMph", 0.0));
-        if (call.hasOption("maxSpeedMph")) intent.putExtra("maxSpeedMph", call.getDouble("maxSpeedMph", 0.0));
-        if (call.hasOption("elevationGainFt")) intent.putExtra("elevationGainFt", call.getDouble("elevationGainFt", 0.0));
-        if (call.hasOption("airTimeSec")) intent.putExtra("airTimeSec", call.getDouble("airTimeSec", 0.0));
-        if (call.hasOption("jumpCount")) intent.putExtra("jumpCount", call.getInt("jumpCount", 0));
-        if (call.hasOption("hardHitCount")) intent.putExtra("hardHitCount", call.getInt("hardHitCount", 0));
+        String rideType = call.getString("rideType");
+        if (rideType != null) intent.putExtra("rideType", rideType);
+        Double distanceMiles = call.getDouble("distanceMiles");
+        if (distanceMiles != null) intent.putExtra("distanceMiles", distanceMiles.doubleValue());
+        Double elapsedMs = call.getDouble("elapsedMs");
+        if (elapsedMs != null) intent.putExtra("elapsedMs", (long) Math.round(elapsedMs));
+        Double currentSpeedMph = call.getDouble("currentSpeedMph");
+        if (currentSpeedMph != null) intent.putExtra("currentSpeedMph", currentSpeedMph.doubleValue());
+        Double maxSpeedMph = call.getDouble("maxSpeedMph");
+        if (maxSpeedMph != null) intent.putExtra("maxSpeedMph", maxSpeedMph.doubleValue());
+        Double elevationGainFt = call.getDouble("elevationGainFt");
+        if (elevationGainFt != null) intent.putExtra("elevationGainFt", elevationGainFt.doubleValue());
+        Double airTimeSec = call.getDouble("airTimeSec");
+        if (airTimeSec != null) intent.putExtra("airTimeSec", airTimeSec.doubleValue());
+        Integer jumpCount = call.getInt("jumpCount");
+        if (jumpCount != null) intent.putExtra("jumpCount", jumpCount.intValue());
+        Integer hardHitCount = call.getInt("hardHitCount");
+        if (hardHitCount != null) intent.putExtra("hardHitCount", hardHitCount.intValue());
         getContext().startService(intent);
         call.resolve();
     }
